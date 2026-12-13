@@ -120,7 +120,7 @@ def oauth_callback():
     # log in users table
     userquery = sess.query(Users).filter_by(username='{}'.format(nickname)).count()
     if userquery == 0:
-        newuser = Users(username='{}'.format(nickname), password='google_user')
+        newuser = Users(username='{}'.format(nickname), password=None)
         sess.add(newuser)
         sess.commit()
     tulogged = sess.query(Users).filter_by(username='{}'.format(nickname)).one()

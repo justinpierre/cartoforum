@@ -3,15 +3,17 @@
 __author__ = 'justinpierre'
 import os
 import sys
-sys.path.append(os.getenv('cf'))
+sys.path.append(os.getenv('cf_home'))
 
 from flask import render_template, request, session, Flask, jsonify
 from flask_mail import Mail
 import hashlib
-import config
+from cartoforum_api import config
 from orm_classes import Users, Group, sess, UsersGroups
 from group_mgmt.cf_groups import cf_groups
-from account_mgmt import logins, invites
+from account_mgmt import invites
+from account_mgmt.oauth import oauth
+from account_mgmt.account import account
 from cf_map.carto import carto
 from cf_map.forum import forum
 
@@ -21,6 +23,8 @@ cfapp = Flask(__name__)
 cfapp.register_blueprint(cf_groups)
 cfapp.register_blueprint(carto)
 cfapp.register_blueprint(forum)
+cfapp.register_blueprint(account)
+cfapp.register_blueprint(oauth)
 
 mail = Mail(cfapp)
 cfapp.config.update(
@@ -32,6 +36,12 @@ cfapp.config.update(
     MAIL_USERNAME=config.mailusername,
     MAIL_PASSWORD=config.mailpassword
     )
+cfapp.config.update(
+    GOOGLE_OAUTH_CLIENT_ID=config.gid,
+    GOOGLE_OAUTH_CLIENT_SECRET=config.gsecret,
+    FACEBOOK_OAUTH_CLIENT_ID=config.facebook_id,
+    FACEBOOK_OAUTH_CLIENT_SECRET=config.facebook_secret,
+)
 mail = Mail(cfapp)
 
 cfapp.secret_key = config.secret_key
@@ -44,38 +54,6 @@ def index():
     else:
         username = sess.query(Users).filter_by(userid=session['userid']).one().username
         return render_template('groupselect.html', username=username)
-
-@cfapp.route('/admin', methods=['POST'])
-def go_to_admin():
-    session['groupid'] = groupid = request.form['groupid']
-    uid = sess.query(Group).filter_by(groupid=groupid).filter_by(userid=session['userid']).count()
-    if uid == 1:
-        return render_template("admin.html", groupid=groupid)
-    else:
-        return index()
-
-@cfapp.route('/create_account', methods=['POST'])
-def create_account():
-    username = request.form['username']
-    email = request.form['email']
-    if email in ['email address', '']:
-        email = None
-    password = request.form['password']
-    create = logins.create_account(username=username, email=email, password=password)
-    if create:
-        return render_template('index.html', account='created')
-    else:
-        return render_template(email)
-
-
-@cfapp.route('/_check_username', methods=['GET'])
-def check_username():
-    requestedname = request.args.get('name')
-    taken = sess.query(Users).filter_by(username=requestedname).count()
-    if taken > 0:
-        return jsonify({requestedname: 'taken'})
-    else:
-        return jsonify({requestedname: 'ok'})
 
 @cfapp.route('/login', methods=['POST'])
 def do_login():

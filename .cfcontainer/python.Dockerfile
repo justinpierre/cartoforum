@@ -1,14 +1,15 @@
 FROM ubuntu:20.04 AS step1
 
-ARG PYTHON="3.7"
+ARG PYTHON="3.9"
 ENV TZ=Canada/Eastern
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 ARG DEBIAN_FRONTEND=noninteractive 
 ENV PATH /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-ENV cf /cartoforum
+ENV cf_home /cartoforum
+ENV cf /cartoforum/cartoforum_api
 
-RUN mkdir -p ${cf} && \
-    mkdir /${cf}/tests
+RUN mkdir -p ${cf_home} && \
+    mkdir /${cf_home}/tests
 
 FROM step1 as step2
 
@@ -21,19 +22,32 @@ RUN apt-get -y update && \
 
 FROM step2 as step3
 
-RUN wget -P ${HOME} https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh && \
-    chmod 777 ${HOME}/Miniconda3-latest-Linux-x86_64.sh && \
-    ${HOME}/Miniconda3-latest-Linux-x86_64.sh -b -p ${INSTALLS}/miniconda3 && \
-    rm -rf ${HOME}/Miniconda3-latest-Linux-x86_64.sh && \
-    ${INSTALLS}/miniconda3/bin/conda install -y python=3.7 && \
-    ${INSTALLS}/miniconda3/bin/conda install -y psycopg2 && \    
-    ${INSTALLS}/miniconda3/bin/conda install -y paramiko && \
-    ${INSTALLS}/miniconda3/bin/conda install -y sqlalchemy && \
-    ${INSTALLS}/miniconda3/bin/conda install -y flask && \
-    ${INSTALLS}/miniconda3/bin/conda install -y -c conda-forge flask-mail && \
-    ${INSTALLS}/miniconda3/bin/conda install -y pandas && \
-    ${INSTALLS}/miniconda3/bin/conda clean -a
+RUN apt-get -y update && \
+    apt-get -y install curl && \
+    apt-get -y install wget && \
+    apt-get -y install zip && \
+    apt-get -y install unzip && \
+    apt-get -y install build-essential && \
+    apt-get -y install locales && locale-gen en_US.UTF-8 && \
+    apt-get -y install net-tools && \
+    apt-get -y install software-properties-common && \    
+    apt-get -y install python3-pip && \     
+    apt-get clean
 
-RUN ${INSTALLS}/miniconda3/bin/conda init bash
+RUN echo 'export PATH=/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' >> ~/.bashrc && \
+    apt-get update && \
+    apt-get -y install python${PYTHON} && \
+    apt-get -y install python${PYTHON}-dev && \
+    apt-get -y install python${PYTHON}-venv && \
+    apt-get -y install libpq-dev && \
+    apt-get -y install nginx && \
+    python3.9 -m pip install psycopg2 && \
+    python3.9 -m pip install sqlalchemy && \
+    python3.9 -m pip install flask && \
+    python3.9 -m pip install flask-mail
+
+COPY ./localhost.conf /etc/nginx/conf.d
+
+RUN rm /etc/nginx/sites-enabled/default && nginx -t
 
 ENTRYPOINT ["tail", "-f", "/dev/null"]

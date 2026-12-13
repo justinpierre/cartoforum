@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append(os.getenv('cf'))
+sys.path.append(os.getenv('cf_home'))
 from flask import session, render_template, request, jsonify, Blueprint
 from cartoforum_api.orm_classes import sess, Users, Post, Votes
 from cartoforum_api.core import cur, pgconnect
@@ -32,7 +32,7 @@ def zoom_to():
     bbox = ''
     objid = request.args.get('objid', 0, type=int)
     cur.execute("Select ST_xmin(ST_Envelope(geom)), ST_ymin(ST_Envelope(geom)), ST_xmax(ST_Envelope(geom)), "
-                "ST_ymax(ST_Envelope(geom)) from mapobjects where objectid={}".format(objid))
+                "ST_ymax(ST_Envelope(geom)) from mapobjects where gid={}".format(objid))
     response = cur.fetchall()
     for row in response:
         bbox = "{}, {}, {}, {}".format(row[0], row[1], row[2], row[3])
@@ -48,7 +48,7 @@ def go_to_disc():
 def readonly_view():
     # detect if someone is logged in. if the group is open, pass that info to the interface
     # prompt the user. you can join this group
-    session['groupid'] = groupid = request.args.get('group', 0, type=str)
+    session['groupid'] = groupid = request.args.get('group', 0, type=int)
     cur.execute("SELECT groupname,bounds,opengroup from groups where groupid = {}".format(groupid))
     response = cur.fetchall()
     for row in response:
@@ -75,10 +75,10 @@ def discovery_popup():
     from requests.auth import HTTPBasicAuth
     import requests
     onlineresource = request.args.get('url')
-    parsed = urlparse.urlparse(onlineresource)
+    parsed = urlparse(onlineresource)
     host = parsed.netloc
-    if host != "localhost:8080":
-        return "Host not allowed"
+    if host not in  ["localhost", "cartoforum.com"]:
+        return f"Host {host} not allowed"
     r = requests.get(onlineresource, auth=HTTPBasicAuth(config.argoomapusername, config.argoomappassword))
     return r.text
 
@@ -89,7 +89,7 @@ def update_object_stats(objid):
         obj_score += 1
         obj_score += sess.query(Post).filter_by(responseto=p.postid).count()
         obj_score += sess.query(Votes).filter_by(postid=p.postid).count()
-    cur.execute("UPDATE mapobjects SET score = {} WHERE objectid = {}".format(obj_score, objid))
+    cur.execute("UPDATE mapobjects SET score = {} WHERE gid = {}".format(obj_score, objid))
     pgconnect.commit()
     cur.execute("SELECT min(score), max(score) from mapobjects where groupid = {}".format(session['groupid']))
 
@@ -97,8 +97,9 @@ def update_object_stats(objid):
     response = cur.fetchall()
     for row in response:
         # return {"max": row[1], "min": row[0], "objscore": obj_score, "num": obj_score - row[0], "denom": row[1]-row[0], "total": float(5)/6}
-        score_ind = (float(obj_score) - float(row[0]))/(float(row[1])-float(row[0]))
-        cur.execute("UPDATE mapobjects SET score_idx = {} WHERE objectid = {}".format(score_ind, objid))
+        score_range = float(row[1]) - float(row[0])
+        score_ind = 0.5 if score_range == 0 else (float(obj_score) - float(row[0])) / score_range
+        cur.execute("UPDATE mapobjects SET score = {} WHERE gid = {}".format(score_ind, objid))
 
     pgconnect.commit()
     return score_ind
@@ -106,10 +107,10 @@ def update_object_stats(objid):
 @carto.route('/map', methods=['POST','GET'])
 def go_to_group():
     try:
-        groupid = request.form['groupid']
-        session['groupid'] = request.form['groupid']
+        groupid = int(request.form['groupid'])
     except:
-        groupid = session['groupid']
+        groupid = int(session['groupid'])
+    session['groupid'] = groupid
     cur.execute("SELECT groupname,bounds from groups where groupid = {}".format(groupid))
     response = cur.fetchall()
     for row in response:

@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append(os.getenv('cf'))
+sys.path.append(os.getenv('cf_home'))
 
 from sqlalchemy import create_engine
 from sqlalchemy import Column, String, Integer, Date, Boolean, ForeignKey, asc
@@ -10,7 +10,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.orm import sessionmaker
 from cartoforum_api import config
 
-db_string = "postgresql://{}:{}@pg.cf.net:5432/{}".format(config.dbusername,config.dbpassword,config.dbname)
+db_string = "postgresql+psycopg://{}:{}@pg.cf.net:5432/{}".format(config.dbusername,config.dbpassword,config.dbname)
 db = create_engine(db_string)
 base = declarative_base()
 
@@ -24,10 +24,12 @@ class Users(base):
     __tablename__ = 'users'
     userid = Column(Integer,primary_key=True)
     username = Column(String)
-    password = Column(String)
+    password = Column(String, nullable=True)
     email = Column(String)
     verified = Column(Boolean)
     twitterid = Column(Integer)
+    auth_provider = Column(String, nullable=True)
+    auth_subject = Column(String, nullable=True)
     basemap = Column(Integer)
     color = Column(Integer)
 

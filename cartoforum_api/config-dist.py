@@ -13,3 +13,5 @@ csecret = u'twitter secret'
 
 gid = u'google key'
 gsecret = u'google secret'
+facebook_id = u'facebook app id'
+facebook_secret = u'facebook app secret'

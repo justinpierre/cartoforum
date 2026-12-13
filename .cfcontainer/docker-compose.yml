@@ -5,7 +5,7 @@ networks:
       
 
 services:
-  db:
+  cf_db:
     container_name: cf_db
     hostname: pg.cf.net
     build: 
@@ -16,18 +16,32 @@ services:
     environment: 
       POSTGRES_PASSWORD: blarg123!
       TZ: Canada/Eastern 
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-  py:
+  cf_py:
+    hostname: app.cf.net
     container_name: cf_py
     build:
       context: .
       dockerfile: ./python.Dockerfile
+    ports: 
+    - "80:80"
     depends_on:
-      - cf_db
+      cf_db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1/ > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     volumes: 
-    - "../:/cartoforum"
+    - "../:/opt/cartoforum"
   
-  geos:
+  cf_geos:
     container_name: cf_geos
     hostname: geos.cf.net
     build:
@@ -36,6 +50,6 @@ services:
     ports:
     - "8080:8080" 
     environment:
-      GEOSERVER_HOME: /usr/share/geoserver
+      GEOSERVER_HOME: /opt/geoserver
     volumes: 
-    - "data_dir:/usr/share/geoserver"    
+    - "./data_dir:/opt/geoserver/data_dir"    

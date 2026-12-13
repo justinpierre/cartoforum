@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append(os.getenv('cf'))
+sys.path.append(os.getenv('cf_home'))
 
 import datetime
 from cartoforum_api.orm_classes import sess
@@ -24,7 +24,7 @@ def invite_user():
     if useringroup > 0:
         return jsonify(response='user already in group')
     newinvite = GroupRequests(requester=session['userid'], invitee=inviteeuserid, groupid=session['groupid'],
-                              dateissued=datetime.datetime.utcnow(), complete='f')
+                              dateissued=datetime.datetime.utcnow(), complete=False)
     sess.add(newinvite)
     sess.commit()
     return jsonify(response='invite sent')
@@ -33,7 +33,7 @@ def invite_user():
 def get_user_invites(userid):
     invreq = {'invites': [], 'requests': []}
     for gr, g, u in sess.query(GroupRequests, Group, Users).filter_by(invitee=userid).\
-            filter_by(complete='f').join(Group).join(Users):
+            filter_by(complete=False).join(Group).join(Users):
         invreq['requests'].append({"requestid": gr.requestid, "requester": u.username, "group": g.groupname,
                                    "date": gr.dateissued})
 

@@ -1,6 +1,6 @@
 import os
 import sys
-sys.path.append(os.getenv('cf'))
+sys.path.append(os.getenv('cf_home'))
 
 from cartoforum_api.orm_classes import sess
 from flask import session, request, jsonify, Blueprint
@@ -11,6 +11,7 @@ import datetime
 import re
 from sqlalchemy import asc
 from . import carto
+from cartoforum_api.core import cur, pgconnect
 
 forum = Blueprint('forum', __name__)
 
@@ -27,7 +28,7 @@ def get_group_threads():
 def get_thread_posts():
     userid = session['userid'] if 'userid' in session else 0
     threads = []
-    threadid = request.args.get('threadid', 0, type=str)
+    threadid = request.args.get('threadid', 0, type=int)
     for t in sess.query(Thread).filter_by(threadid=threadid):
         threads.append({"threadid": t.threadid, "name": t.nickname, "retired": t.retired, "posts": []})
         for p, th, u in sess.query(Post, Thread, Users).filter_by(threadid=threadid).join(Thread).join(Users):
@@ -85,12 +86,13 @@ def posts_by_extent():
     for geometrytype in ['POINT', 'LINE', 'POLYGON']:
         cur.execute("SELECT posts.postid, posts.userid, posts.date, posts.objectid, posts.postcontent, thread.nickname,"
                     "users.username FROM posts INNER JOIN thread on thread.threadid = posts.threadid INNER JOIN "
-                    "mapobjects on posts.objectid = mapobjects.objectid INNER JOIN users on users.userid = posts.userid"
+                    "mapobjects on posts.objectid = mapobjects.gid INNER JOIN users on users.userid = posts.userid"
                     " WHERE posts.groupid = {} and ST_Within(mapobjects.geom,ST_MakeEnvelope({}, 3857)) "
-                    "AND ST_AsText(geom) like '{}%' Order by date DESC;".
+                    "AND ST_AsText(geom) like '%{}%' Order by date DESC;".
                     format(session['groupid'], extent, geometrytype))
         response = cur.fetchall()
         for row in response:
+            print(row)
             voted = vtotal = None
             qry = sess.query(sqlalchemy.sql.func.sum(Votes.vote)).filter_by(postid=row[0])
             for res in qry.all():
@@ -111,6 +113,7 @@ def delete_post():
     canIdelete = sess.query(Post).filter_by(responseto=postid).count()
     if canIdelete > 0:
         return jsonify('request not allowed')
+    sess.query(Votes).filter_by(postid=postid).delete()
     sess.query(Post).filter_by(userid=session['userid']).filter_by(postid=postid).delete()
     sess.commit()
     # check if you can delete the geometry
@@ -118,7 +121,7 @@ def delete_post():
     response = cur.fetchall()
     for row in response:
         if row[0] == 0:
-            cur.execute("DELETE from mapobjects where objectid = {}".format(objectid))
+            cur.execute("DELETE from mapobjects where gid = {}".format(objectid))
             pgconnect.commit()
     return jsonify('success')
 
@@ -220,7 +223,7 @@ def get_post():
     clicked_thread = {}
     retired_threads = []
     # get a list of retired threads
-    for t in sess.query(Thread).filter_by(retired='t'):
+    for t in sess.query(Thread).filter_by(retired=True):
         retired_threads.append(t.threadid)
     # create a list of threads related to the clicked object
     if data_type == "objid":
@@ -229,7 +232,7 @@ def get_post():
                 continue
             else:
                 clicked_thread[t.threadid] = []
-        for t, v in clicked_thread.iteritems():
+        for t, v in clicked_thread.items():
             for p in sess.query(Post).filter_by(objectid=id).filter_by(threadid=t):
                 clicked_thread[t].append(p.postid)
                 clicked_post.append(p.postid)
@@ -238,7 +241,7 @@ def get_post():
         t = sess.query(Post).filter_by(postid=id).one().threadid
         clicked_thread[t] = [id]
     # figure out every thread, recursive conversation list, clicked or not, votes
-    for i, clickedid in clicked_thread.iteritems():
+    for i, clickedid in clicked_thread.items():
         indent = 0
         thread_name = sess.query(Thread).filter_by(threadid=i).one().nickname
         thread_data[i] = {"name": thread_name}
@@ -251,7 +254,7 @@ def get_post():
             responseto = True
             while responseto:
                 for p in sess.query(Post).filter_by(postid=next_post):
-                    if p.responseto > 0:
+                    if p.responseto and p.responseto > 0:
                         next_post = p.responseto
                     else:
                         responseto = False

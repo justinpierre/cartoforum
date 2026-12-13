@@ -23,7 +23,7 @@ def twitter_oauth():
     if 'twitter_token' in session:
         del session['twitter_token']
     try:
-        session['groupid'] = request.form['gid']
+        session['groupid'] = int(request.form['gid'])
         return twitter.authorize(callback=url_for('oauth_authorized',
                                  next=request.args.get('next') or request.referrer or None))
     except:

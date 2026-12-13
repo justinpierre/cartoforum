@@ -1,9 +1,9 @@
-import psycopg2
+import psycopg
 import config
 
 try:
-    pgconnect = psycopg2.connect(database=config.dbname, user=config.dbusername,
-                                 password=config.dbpassword, host='pg.cf.net', port=config.dbport)
+    pgconnect = psycopg.connect(dbname=config.dbname, user=config.dbusername,
+                                password=config.dbpassword, host='pg.cf.net', port=config.dbport)
 except:
     print("no connection")
 
