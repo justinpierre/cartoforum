@@ -13,10 +13,16 @@ psql -U cfadmin -d cartoforum -c "CREATE TABLE users (userid SERIAL,  \
     email VARCHAR(255),  \
     verified BOOLEAN,  \
     twitterid VARCHAR(255) UNIQUE, \
+    auth_provider VARCHAR, \
+    auth_subject VARCHAR, \
     basemap INT,  \
     color INT, \
     PRIMARY KEY(userid) \
 );"
+
+psql -U cfadmin -d cartoforum -c "CREATE UNIQUE INDEX users_auth_identity_idx \
+    ON users (auth_provider, auth_subject) \
+    WHERE auth_provider IS NOT NULL AND auth_subject IS NOT NULL;"
 
 psql -U cfadmin -d cartoforum -c "CREATE TABLE groups ( \
     gid SERIAL, \
@@ -132,6 +138,7 @@ psql -U cfadmin -d cartoforum -c "CREATE TABLE mapobjects ( \
     userid INT, \
     groupid INT, \
     date TIMESTAMP, \
+    score INT, \
     CONSTRAINT fk_users \
         FOREIGN KEY(userid) \
             REFERENCES users(userid), \

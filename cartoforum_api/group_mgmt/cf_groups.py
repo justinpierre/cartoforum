@@ -4,6 +4,7 @@ from cartoforum_api.orm_classes import sess
 from flask import session, render_template, request, jsonify, Blueprint
 from cartoforum_api.orm_classes import Group, Users, UsersGroups, Post, Thread, GroupRequests, InviteMe, Votes
 from cartoforum_api.core import pgconnect, cur
+from urllib.parse import urlparse, unquote
 
 import datetime
 
@@ -36,22 +37,22 @@ def create_group():
     opengroup = 'false'
     if request.args.get('opengroup') == 'on':
         opengroup = 'true'
-    bounds_arr = kwargs['bounds'].split(" ")
+    bounds_arr = bounds.split(" ")
     cur.execute("SELECT count(*) from groups where groupname = '{}' and userid = {} and bounds = '{}'"
-                .format(kwargs['groupname'], kwargs['userid'], kwargs['bounds']))
+                .format(groupname, session['userid'], bounds))
     response = cur.fetchall()
     for row in response:
         if row[0] > 0:
             return jsonify("group already exists")
     cur.execute("INSERT INTO groups (geom, groupname, userid, bounds,opengroup) "
                 "VALUES (ST_Centroid(ST_GeomFromText('SRID=3857;MULTIPOINT ({} {},{} {})')), '{}', {}, '{}', {})".
-                format(bounds_arr[0], bounds_arr[1], bounds_arr[2], bounds_arr[3], kwargs['groupname'], kwargs['userid'],
-                       kwargs['bounds'], kwargs['opengroup']))
-    cur.execute("SELECT groupid FROM groups WHERE groupname = '{}'".format(kwargs['groupname']))
+                format(bounds_arr[0], bounds_arr[1], bounds_arr[2], bounds_arr[3], groupname, session['userid'],
+                       bounds, opengroup))
+    cur.execute("SELECT groupid FROM groups WHERE groupname = '{}'".format(groupname))
     response = cur.fetchall()
     for row in response:
         groupid = row[0]
-    cur.execute("INSERT INTO usersgroups VALUES ({},{})".format(kwargs['userid'], groupid))
+    cur.execute("INSERT INTO usersgroups VALUES ({},{})".format(session['userid'], groupid))
     pgconnect.commit()
     return jsonify(groupid)
 
@@ -68,7 +69,7 @@ def delete_group():
 
 @cf_groups.route('/_add_geojson', methods=['POST'])
 def add_geojson():
-    json = urlparse.unquote(request.form['geojson'])
+    json = unquote(request.form['geojson'])
 
     group_admin = sess.query(Group).filter_by(groupid=session['groupid']).one().userid
     if session['userid'] != group_admin:

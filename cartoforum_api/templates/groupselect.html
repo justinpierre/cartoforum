@@ -1,59 +1,95 @@
 <!DOCTYPE HTML>
 <html>
 	<head>
-		<title>cartoforum group select</title>
-		<link rel="stylesheet" href = "https://cdnjs.cloudflare.com/ajax/libs/ol3/4.4.2/ol.css" type = "text/css">
-		<script type=text/javascript>$SCRIPT_ROOT = {{ request.script_root|tojson|safe }}</script>
-		<link rel="stylesheet" href = "{{ url_for('static', filename='styles/index.css') }}" type = "text/css">
-		<script src = "https://cdnjs.cloudflare.com/ajax/libs/ol3/4.4.2/ol.js" type = "text/javascript"></script>
-			<script src="https://code.jquery.com/jquery-3.2.1.min.js"
-			integrity="sha256-hwg4gsxgFZhOsEEamdOYGBf13FyQuiTwlAQgxVSNgt4="
-			crossorigin="anonymous"></script>
-
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Cartoforum | Your maps</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com">
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+		<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/ol3/4.4.2/ol.css" type="text/css">
+		<link rel="stylesheet" href="{{ url_for('static', filename='styles/groupselect.css') }}" type="text/css">
+		<script type="text/javascript">$SCRIPT_ROOT = {{ request.script_root|tojson|safe }}</script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/ol3/4.4.2/ol.js" type="text/javascript"></script>
+		<script src="https://code.jquery.com/jquery-3.2.1.min.js"
+			integrity="sha256-hwg4gsxgFZhOsEEamdOYGBf13FyQuiTwlAQgxVSNgt4=" crossorigin="anonymous"></script>
 		<script src="{{ url_for('static', filename='javascript/index.js') }}"></script>
 	</head>
-	<body onload="getUserGroups()">
+	<body class="group-select-page" onload="getUserGroups()">
+		<div class="group-app">
+			<header class="group-header">
+				<a class="brand" href="/" aria-label="Cartoforum home">
+					<span class="brand-mark" aria-hidden="true">C</span>
+					<span>cartoforum</span>
+				</a>
+				<form method="POST" action="discovery">
+					<button type="submit" class="discovery-button">Discovery map</button>
+				</form>
+			</header>
 
-		<div id = "content">
-			<div id = "loginbar">
-			<h1 id = "title">cartoforum</h1>
-			<form method = "POST" action = "discovery">
-			<input type = "submit" class = "btn bbtn" value = "Discovery Map">
-			</form>
+			<main class="group-main">
+				<section class="page-intro">
+					<p class="eyebrow">Your Cartoforum</p>
+					<h1 id="title">Your maps</h1>
+					<p>Choose a community to open its map and conversations.</p>
+				</section>
+
+				<div id="status" class="status-message" role="status" aria-live="polite"></div>
+
+				<div class="workspace-grid">
+					<section class="groups-section" aria-labelledby="groups-heading">
+						<div class="section-heading">
+							<h2 id="groups-heading">Your groups</h2>
+							<p>Maps you belong to</p>
+						</div>
+						<div id="groups" class="group-list"></div>
+					</section>
+
+					<aside class="actions-column">
+						<section class="create-section">
+							<div class="section-heading">
+								<h2>Create a group</h2>
+								<p>Start a place-based conversation.</p>
+							</div>
+							<button type="button" class="create-button" onclick="makeNewGroup()">New group</button>
+							<div id="newGroup" class="create-form">
+								<label class="field-label" for="groupName">Group name</label>
+								<input type="text" placeholder="e.g. Neighbourhood planning" id="groupName" autocomplete="off">
+								<label class="join-option" for="opengroup">
+									<input type="checkbox" id="opengroup">
+									<span>Let anyone join this group</span>
+								</label>
+								<p class="field-label">Set map boundaries <span>(optional)</span></p>
+								<div id="map" aria-label="Choose group map boundaries"></div>
+								<input type="hidden" id="bounds" name="bounds">
+								<button type="button" class="create-button" onclick="groupCreate()">Create group</button>
+							</div>
+						</section>
+
+						<section class="invites-section" aria-labelledby="invites-heading">
+							<div class="section-heading">
+								<h2 id="invites-heading">Invitations</h2>
+								<p>Requests and invitations for you</p>
+							</div>
+							<div id="invites" class="invite-list"></div>
+						</section>
+					</aside>
+				</div>
+			</main>
+
+			<footer class="group-footer">
+				<div class="account-controls">
+					<span class="account-name">{{ username }}</span>
+					<a class="settings-link" href="#settings-options" aria-label="Account settings" onclick="$( '#settings-options' ).toggle(); return false;">
+						<img id="settings" src="{{ url_for('static', filename='images/settings.png') }}" alt="">
+					</a>
+					<div id="settings-options"><a href="account/passwordreset.php">Password reset</a></div>
+					<form action="/logout" method="POST">
+						<button type="submit" class="logout-button">Log out</button>
+					</form>
+				</div>
+				<span class="creator-credit">Created by <a href="https://twitter.com/jpierre001">Justin Pierre</a></span>
+			</footer>
 		</div>
-			<div id = "status"></div>
-			<div id = "description">
-				<br>
-				<input type = "button" class = "btn wbtn" value = "Create a Group" onClick = "makeNewGroup()" /><br>
-				<div id = "newGroup">
-					<input type = "text" placeholder = "Group Name" id = "groupName"><br>
-					Do you want anyone to be able to join your group?
-					<br><input type="checkbox" id = "opengroup">Yes<br><br>
-					Set boundaries for the group (optional):
-					<div id = "map">
-					</div>
-					<input type = "hidden" length = "100" id = "bounds" name = "bounds">
-					<br>
-					<input type = "button" class = "btn bbtn" value = "Create" onclick = "groupCreate()">
-				</div> <!--newGroup-->
-				<div id = "groups"></div>
-				<div id = "invites"></div>
-			</div>
-		</div>
-		<footer>
-		<span style = "padding-left: 80px;">{{ username }}
-
-		<a href = "#" onclick = "$( 'div#settings-options' ).show('fast')"><img id = "settings" src="{{ url_for('static', filename='images/settings.png') }}"></a>
-		<div id="settings-options">
-		<a href = "account/passwordreset.php">password reset</a>
-		</div>
-
-		<form class = "inlineform" action = "/logout" method = "POST">
-		<input type = "submit" class = "btn bbtn" value = "Logout" />
-		</form>
-		</span>
-		<span style = "float: right;  padding-top: 4px;">Created by <a href = "https://twitter.com/jpierre001">Justin Pierre</a></span>
-		</footer>
-
 	</body>
 </html>

@@ -1,92 +1,59 @@
-<!DOCTYPE HTML>
+<!DOCTYPE html>
 <html>
-    <head>
-        <title>cartoforum</title>
-        <meta name="description" content="Argoomap or Cartoforum is an online forum to link your conversation to location">
-        <meta name="keywords" content="argumentation map,GIS,mapchat,argoomap,cartotalk,cartoforum,mapping,online mapping,web GIS,MSA,spatial,forum">
-        <meta name="author" content="Justin Pierre">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A shared map for the places, questions, and conversations that shape your community.">
+    <title>Cartoforum | Conversations with a sense of place</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/landing.css') }}">
+</head>
+<body class="landing-page">
+    <div id="content">
+        <header class="site-header">
+            <a class="brand" href="{{ url_for('index') }}" aria-label="Cartoforum home">
+                <span class="brand-mark" aria-hidden="true">C</span>
+                <span>cartoforum</span>
+            </a>
+            <p class="header-note">A forum with a sense of place</p>
+        </header>
 
-        <script src="https://code.jquery.com/jquery-3.2.1.min.js"
-                    integrity="sha256-hwg4gsxgFZhOsEEamdOYGBf13FyQuiTwlAQgxVSNgt4="
-          crossorigin="anonymous"></script>
-        <script type=text/javascript>$SCRIPT_ROOT = {{ request.script_root|tojson|safe }}</script>
-        <script type="text/javascript" src="{{ url_for('static', filename='javascript/index.js') }}"></script></head>
+        <main class="hero">
+            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Place-based conversation</p>
+            <h1 id="title">Cartoforum<span class="title-period">.</span></h1>
+            <p class="hero-copy">A shared map for the places, questions, and conversations that shape your community.</p>
 
-        <script>
-          (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
-          (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
-          m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
-          })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
-
-          ga('create', 'UA-15289149-2', 'auto');
-          ga('send', 'pageview');
-
-            img1 = new Image();
-            img1.src = "{{ url_for('static', filename='images/torontimg.jpg') }}";
-        </script>
-        <link rel="stylesheet" href = "{{ url_for('static', filename='styles/index.css') }}" type = "text/css">
-    </head>
-    <body>
-
-        <div id = "content">
-            <div id = "loginbar">
-            <h1 id = "title">cartoforum</h1>
-            {% block body %}
-            {% if session['logged_in'] %}
-            <p>already logged in</p>
-            {% else %}
-
-            <br><br>
-                <img src="https://g.twimg.com/dev/sites/default/files/images_documentation/sign-in-with-twitter-gray.png" id = "twittersubmit" onclick = '$("#twittersignin").submit()'>
-            <form id = "twittersignin" action = "/twitter-oauth" method = "POST">
-
-            </form>
-            <br>
-            <form id = "loginform" method = "POST" action = "/login">
-                <input type = "username" name = "username" placeholder = "username">
-                <input type = "password" name = "password" placeholder = "password">
-                <br>
-                <input type = "submit" class = 'bbtn btn' value = "login">
-                 <a href = "#" onclick = "$('#recoverpassword').show('fast')" class = 'recoverpassword'>Recover Password</a>
-
-            </form>
-            <div id = "recoverpassword">
-                    <form method = "POST" action = "/_recover_password">
-                        <input type = "text" placeholder = "enter your email address" name = "email">
-                        <input type = "submit" value = "send me an update link" class = "wbtn btn">
-                    </form>
-                </div>
-                <br>
-                <input type = "button" value = "Create Account" onClick = "$('#createAccount').show('fast')" class = "btn wbtn">
-                <form id = "createAccount" method = "POST" action = "/create_account">
-                    <input type = "button" value = "x" onclick = "$('#createAccount').hide('fast')" class = 'recoverpassword wbtn btn'>
-                    <input type = "text" name = "username" placeholder = "username" onkeyup = "checkUsername(this)">
-                    <img id = "passwordaccepted" src = "/static/images/minusc.png">
-                    <input type = "email" name = "email" placeholder = "email address">
-                    <p class = "small">Not required, but you won't be able to reset your password without it.</p>
-                    <br>
-                    <input type = "password" name = "password" placeholder = "password">
-                    <input type = "submit" value = "continue" class="btn bbtn" id = "createAccountSubmit" disabled>
-                </form>
+            <div class="sign-in-area">
+                {% if session['logged_in'] %}
+                    <p class="signed-in" role="status">You are already signed in.</p>
+                {% else %}
+                    <p class="sign-in-label">Sign in to explore</p>
+                    <div class="auth-actions">
+                        <a href="{{ url_for('oauth.authorize', provider='google') }}" class="provider-button google-button">
+                            <span class="provider-mark google-mark" aria-hidden="true">G</span>
+                            <span>Continue with Google</span>
+                        </a>
+                        <a href="{{ url_for('oauth.authorize', provider='facebook') }}" class="provider-button facebook-button">
+                            <span class="provider-mark facebook-mark" aria-hidden="true">f</span>
+                            <span>Continue with Facebook</span>
+                        </a>
+                    </div>
                 {% endif %}
-                {% endblock %}
 
-
-        </div>
-
-            <div id = "description">
-            {% if login == 'failed' %}
-                <span>login failed</span>
-            {% elif account == 'created' %}
-                <span>account created</span>
-            {% endif %}
+                {% if login == 'failed' %}
+                    <p id="description" class="auth-message" role="alert">Sign-in failed. Please try again.</p>
+                {% elif account == 'created' %}
+                    <p id="description" class="auth-message" role="status">Your account is ready.</p>
+                {% endif %}
             </div>
+        </main>
 
-        </div>
-        <footer>
-            </span>
-            <span style = "float: right; padding-top: 4px;">Created by <a href = "https://twitter.com/jpierre001">Justin Pierre</a></span>
+        <footer class="site-footer">
+            <span class="photo-credit">Toronto, Ontario <span aria-hidden="true">/</span> Shared ground, open conversation</span>
+            <span>Created by <a href="https://twitter.com/jpierre001">Justin Pierre</a></span>
         </footer>
-
-    </body>
+    </div>
+</body>
 </html>
